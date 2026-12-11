@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CRUCIX — Intelligence Terminal</title>
+<title>CookTech — World Intel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -156,7 +156,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--s
 /* LOWER GRID — flex layout for responsive panel sizing */
 .lower{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-start}
 .lower .g-panel{min-width:0;box-sizing:border-box}
-.lower .lp-ticker{flex:1.2 1 240px;max-width:380px}
+.lower .lp-ticker{flex:1.5 1 320px;max-width:480px}
 .right-delta .delta-list{max-height:200px}
 .lower .lp-macro{flex:2.5 1 360px}
 .lower .lp-ideas{flex:1.5 1 300px}
@@ -238,6 +238,24 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--s
 .tk-src.anz{color:#80cbc4;border-color:rgba(128,203,196,0.3)}
 .tk-src.us{color:#90caf9;border-color:rgba(144,202,249,0.3)}
 .tk-src.other{color:#b0bec5;border-color:rgba(176,190,197,0.2)}
+.tk-src.cat-europe-travel{color:#ffca28;border-color:rgba(255,202,40,0.45);background:rgba(255,202,40,0.08)}
+.tk-src.cat-conflict{color:#4dd0e1;border-color:rgba(77,208,225,0.35);background:rgba(77,208,225,0.06)}
+.tk-src.cat-cyber{color:#ff5252;border-color:rgba(255,82,82,0.45);background:rgba(255,82,82,0.08)}
+.tk-src.cat-homelab-ai{color:#69f0ae;border-color:rgba(105,240,174,0.35);background:rgba(105,240,174,0.06)}
+.tk-src.cat-soccer{color:#b388ff;border-color:rgba(179,136,255,0.4);background:rgba(179,136,255,0.07)}
+.tk-src.cat-home{color:#64b5f6;border-color:rgba(100,181,246,0.4);background:rgba(100,181,246,0.07)}
+.tk-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tk-tab{font-family:var(--mono);font-size:9px;letter-spacing:0.06em;text-transform:uppercase;padding:3px 7px;border:1px solid rgba(100,240,200,0.16);background:rgba(0,0,0,0.28);color:var(--dim);cursor:pointer;transition:all 0.15s;border-radius:2px}
+.tk-tab:hover{color:var(--text);border-color:rgba(100,240,200,0.38)}
+.tk-tab.active{color:#0b1116;background:var(--accent);border-color:var(--accent);font-weight:600}
+.tk-tab[data-cat="europe-travel"].active{background:#ffca28;border-color:#ffca28;color:#0b1116}
+.tk-tab[data-cat="cyber"].active{background:#ff5252;border-color:#ff5252;color:#fff}
+.tk-tab[data-cat="homelab-ai"].active{background:#69f0ae;border-color:#69f0ae;color:#0b1116}
+.tk-tab[data-cat="soccer"].active{background:#b388ff;border-color:#b388ff;color:#0b1116}
+.tk-tab[data-cat="home"].active{background:#64b5f6;border-color:#64b5f6;color:#0b1116}
+.ticker-wrap.static-scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(100,240,200,0.22) transparent}
+.ticker-wrap.static-scroll::before,.ticker-wrap.static-scroll::after{display:none}
+.ticker-wrap.static-scroll .ticker-track{animation:none!important;display:block!important}
 .tk-head{font-size:11px;line-height:1.35;color:#c8d8d2;margin-top:3px}
 .tk-time{font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:2px}
 
@@ -288,6 +306,9 @@ body.low-perf .ticker-wrap::-webkit-scrollbar-thumb{background:rgba(100,240,200,
   .map-legend{left:8px;right:8px;bottom:8px;gap:4px}
   .leg-item{font-size:8px}
   .lower .lp-ticker,.lower .lp-osint,.lower .lp-macro,.lower .lp-ideas{flex:1 1 100%;max-width:none}
+  .ticker-wrap{max-height:380px;overflow-y:auto}
+  .ticker-wrap::before,.ticker-wrap::after{display:none}
+  .ticker-track{animation:none!important;display:block!important}
   .metrics-row{grid-template-columns:repeat(2,1fr)}
   .src-grid{grid-template-columns:repeat(2,1fr)}
   .glossary-panel{top:auto;right:0;left:0;bottom:0;width:100%;max-height:min(72vh,720px);border-left:none;border-right:none;border-bottom:none}
@@ -681,7 +702,7 @@ function bindMapLifecycleEvents(){
 function renderMapLegend(){
   document.getElementById('mapLegend').innerHTML=
     [{c:'#64f0c8',l:t('map.airTraffic','Air Traffic')},{c:'#ff5f63',l:t('map.thermalFire','Thermal/Fire')},{c:'rgba(255,120,80,0.8)',l:t('map.conflict','Conflict')},{c:'#44ccff',l:t('map.sdrReceiver','SDR Receiver')},
-     {c:'#ffe082',l:t('map.nuclearSite','Nuclear Site')},{c:'#b388ff',l:t('map.chokepoint','Chokepoint')},{c:'#ffb84c',l:t('map.osintEvent','OSINT Event')},{c:'#69f0ae',l:t('map.healthAlert','Health Alert')},{c:'#81d4fa',l:t('map.worldNews','World News')},{c:'#ff9800',l:t('map.weatherAlert','Weather Alert')},{c:'#cddc39',l:t('map.epaRadNet','EPA RadNet')},{c:'#ffffff',l:t('map.spaceStation','Space Station')},{c:'#6495ed',l:t('map.gdeltEvent','GDELT Event')}]
+     {c:'#ffe082',l:t('map.nuclearSite','Nuclear Site')},{c:'#b388ff',l:t('map.chokepoint','Chokepoint')},{c:'#ffca28',l:'Europe Travel'},{c:'#ffb84c',l:t('map.osintEvent','OSINT Event')},{c:'#69f0ae',l:t('map.healthAlert','Health Alert')},{c:'#81d4fa',l:t('map.worldNews','World News')},{c:'#ff9800',l:t('map.weatherAlert','Weather Alert')},{c:'#cddc39',l:t('map.epaRadNet','EPA RadNet')},{c:'#ffffff',l:t('map.spaceStation','Space Station')},{c:'#6495ed',l:t('map.gdeltEvent','GDELT Event')}]
     .map(x=>`<div class="leg-item"><div class="leg-dot" style="background:${x.c}"></div>${x.l}</div>`).join('');
 }
 
@@ -922,12 +943,16 @@ function plotMarkers(){
     });
   });
 
-  // === News markers (light blue) ===
+  // === News & Europe Travel markers ===
   (D.news||[]).forEach(n=>{
+    const isEuTravel = n.category === 'europe-travel';
+    const isHome = n.category === 'home';
     points.push({
-      lat:n.lat, lng:n.lon, size:0.2, alt:0.008,
-      color:'rgba(129,212,250,0.7)', type:'news', priority:3,
-      popHead:n.source+' NEWS', popMeta:n.region+' · '+getAge(n.date),
+      lat:n.lat, lng:n.lon, size:isEuTravel?0.28:0.2, alt:isEuTravel?0.014:0.008,
+      color:isEuTravel?'rgba(255,202,40,0.92)':isHome?'rgba(100,181,246,0.85)':'rgba(129,212,250,0.7)',
+      type:isEuTravel?'europe-travel':'news', priority:isEuTravel?1:3,
+      popHead:(isEuTravel?'EUROPE TRAVEL · ':isHome?'HOME · ':'')+n.source,
+      popMeta:n.region+' · '+getAge(n.date),
       popText:cleanText(n.title)
     });
   });
@@ -991,56 +1016,44 @@ function plotMarkers(){
   });
   globe.ringsData(conflictRings);
 
-  // === FLIGHT CORRIDORS (3D arcs) ===
-  const arcs = [];
+  // === EUROPEAN TRAVEL HUBS & LIVE ADS-B (replaces synthetic corridor arcs) ===
   if(flightsVisible){
-  const airCoordsFlight = [
-    {region:'Middle East',lat:30,lon:44}, {region:'Taiwan Strait',lat:24,lon:120},
-    {region:'Ukraine Region',lat:49,lon:32}, {region:'Baltic Region',lat:57,lon:24},
-    {region:'South China Sea',lat:14,lon:114}, {region:'Korean Peninsula',lat:37,lon:127},
-    {region:'Caribbean',lat:25,lon:-80}, {region:'Gulf of Guinea',lat:4,lon:2},
-    {region:'Cape Route',lat:-34,lon:18}, {region:'Horn of Africa',lat:10,lon:51}
-  ];
-  const globalHubs = [
-    {lat:40.6,lon:-73.8},{lat:51.5,lon:-0.5},{lat:25.3,lon:55.4},
-    {lat:1.4,lon:103.8},{lat:-33.9,lon:151.2},{lat:-23.4,lon:-46.5}
-  ];
-  // Inter-hotspot corridors
-  for(let i=0; i<D.air.length; i++){
-    for(let j=i+1; j<D.air.length; j++){
-      const a=D.air[i], b=D.air[j];
-      const from=airCoordsFlight[i], to=airCoordsFlight[j];
-      if(!from||!to) continue;
-      const traffic=a.total+b.total;
-      if(traffic<30) continue;
-      const ncRatio=(a.noCallsign+b.noCallsign)/Math.max(traffic,1);
-      const color = ncRatio>0.15 ? ['rgba(255,95,99,0.6)','rgba(255,95,99,0.15)'] :
-                    ncRatio>0.05 ? ['rgba(255,184,76,0.5)','rgba(255,184,76,0.1)'] :
-                                   ['rgba(100,240,200,0.4)','rgba(100,240,200,0.08)'];
-      arcs.push({
-        startLat:from.lat, startLng:from.lon, endLat:to.lat, endLng:to.lon,
-        color, stroke:Math.max(0.3, Math.min(1.2, traffic/120)),
-        label:`${from.region} ↔ ${to.region}: ${traffic} aircraft`
-      });
-    }
-  }
-  // Hub corridors
-  D.air.forEach((a,i)=>{
-    if(!airCoordsFlight[i]||a.total<25) return;
-    globalHubs.forEach(hub=>{
-      const dLat=Math.abs(airCoordsFlight[i].lat-hub.lat);
-      const dLon=Math.abs(airCoordsFlight[i].lon-hub.lon);
-      if(dLat+dLon<20) return;
-      arcs.push({
-        startLat:airCoordsFlight[i].lat, startLng:airCoordsFlight[i].lon,
-        endLat:hub.lat, endLng:hub.lon,
-        color:['rgba(100,240,200,0.2)','rgba(100,240,200,0.05)'],
-        stroke:0.3
+    const euHubs = [
+      {code:'LHR',name:'London Heathrow',lat:51.47,lon:-0.45,match:/heathrow|london|uk |britain/i},
+      {code:'AMS',name:'Amsterdam Schiphol',lat:52.31,lon:4.76,match:/schiphol|amsterdam|netherlands|dutch/i},
+      {code:'FRA',name:'Frankfurt',lat:50.03,lon:8.57,match:/frankfurt|germany|lufthansa|german/i},
+      {code:'CDG',name:'Paris CDG',lat:49.01,lon:2.55,match:/paris|charles de gaulle|france|french/i},
+      {code:'ZRH',name:'Zurich',lat:47.46,lon:8.55,match:/zurich|switzerland|swiss/i},
+      {code:'MAD',name:'Madrid Barajas',lat:40.49,lon:-3.57,match:/madrid|spain|spanish/i},
+      {code:'FCO',name:'Rome Fiumicino',lat:41.80,lon:12.24,match:/rome|italy|italian/i},
+      {code:'MUC',name:'Munich',lat:48.35,lon:11.79,match:/munich|bavaria/i},
+      {code:'DUB',name:'Dublin',lat:53.42,lon:-6.27,match:/dublin|ireland|irish/i},
+      {code:'VIE',name:'Vienna',lat:48.11,lon:16.57,match:/vienna|austria/i}
+    ];
+    const euFeed = (D.newsFeed||[]).filter(n=>n.category==='europe-travel');
+    euHubs.forEach(h=>{
+      const hits = euFeed.filter(n=>h.match.test(n.headline||''));
+      const alerted = hits.length > 0;
+      points.push({
+        lat:h.lat, lng:h.lon, size:alerted?0.26:0.2, alt:0.012,
+        color:alerted?'rgba(255,202,40,0.95)':'rgba(100,240,200,0.8)',
+        type:'hub', priority:1,
+        popHead:`✈ ${h.code} — ${h.name}`,
+        popMeta:alerted?`${hits.length} active Europe Travel alert${hits.length>1?'s':''}`:'Nominal · No active hub alerts',
+        popText:alerted?hits.slice(0,2).map(x=>'• '+cleanText(x.headline)).join('<br>'):'Monitored European gateway hub'
       });
     });
-  });
+    (D.adsbAircraft||[]).forEach(ac=>{
+      points.push({
+        lat:ac.lat, lng:ac.lon, size:0.18, alt:0.015,
+        color:'rgba(255,138,101,0.9)', type:'adsb', priority:2,
+        popHead:`ADS-B · ${ac.callsign}`,
+        popMeta:ac.type||'Military / Gov Track',
+        popText:ac.alt?`Altitude: ${ac.alt} ft`:'Live ADS-B position'
+      });
+    });
   }
-  globe.arcsData(arcs);
+  globe.arcsData([]);
 
   // Zoom-aware marker sizing: scale markers and labels with camera altitude
   const onGlobeZoom = () => {
@@ -1175,9 +1188,14 @@ function initFlatMap(){
   flatZoom = d3.zoom().scaleExtent([1,12]).on('zoom',(event)=>{
     flatG.attr('transform',event.transform);
     const k=event.transform.k;
-    flatG.selectAll('.marker-circle').attr('r',function(){return +this.dataset.baseR/Math.sqrt(k)});
-    flatG.selectAll('.marker-label').style('font-size',Math.max(7,9/Math.sqrt(k))+'px')
-      .style('display',k>=2.5?'block':'none');
+    const inv=1/Math.pow(k,0.85);
+    flatG.selectAll('.marker-circle').attr('r',function(){return +this.dataset.baseR*inv}).attr('stroke-width',0.8/k);
+    flatG.selectAll('.marker-hub').attr('transform',`scale(${1/k})`);
+    flatG.selectAll('.marker-label')
+      .style('font-size',(9.5/k)+'px')
+      .attr('x',6/k)
+      .attr('y',3/k)
+      .style('display',k>=2.0?'block':'none');
   });
   flatSvg.call(flatZoom);
   drawFlatMap();
@@ -1238,8 +1256,15 @@ function plotFlatMarkers(){
   // WHO
   const whoGeo=[{lat:0.3,lon:32.6},{lat:-6.2,lon:106.8},{lat:-4.3,lon:15.3},{lat:35,lon:105},{lat:12.5,lon:105},{lat:35,lon:105},{lat:28,lon:84},{lat:24,lon:45},{lat:30,lon:70},{lat:-0.8,lon:11.6}];
   D.who.slice(0,10).forEach((w,i)=>{const c=whoGeo[i];if(!c)return;addPt(c.lat,c.lon,3.5,'rgba(105,240,174,0.6)','rgba(105,240,174,0.2)',ev=>showPopup(ev,w.title,w.summary||'','WHO'),2)});
-  // News
-  (D.news||[]).forEach(n=>{addPt(n.lat,n.lon,3,'rgba(129,212,250,0.6)','rgba(129,212,250,0.2)',ev=>showPopup(ev,n.source+' NEWS',cleanText(n.title),n.region),3)});
+  // News & Europe Travel markers
+  (D.news||[]).forEach(n=>{
+    const isEuTravel = n.category === 'europe-travel';
+    const isHome = n.category === 'home';
+    const r = isEuTravel ? (n.urgent ? 5.2 : 4.2) : 3;
+    const fill = isEuTravel ? 'rgba(255,202,40,0.9)' : isHome ? 'rgba(100,181,246,0.85)' : 'rgba(129,212,250,0.6)';
+    const ring = isEuTravel ? 'rgba(255,202,40,0.4)' : isHome ? 'rgba(100,181,246,0.35)' : 'rgba(129,212,250,0.2)';
+    addPt(n.lat,n.lon,r,fill,ring,ev=>showPopup(ev,(isEuTravel?'EUROPE TRAVEL · ':isHome?'HOME · ':'')+n.source,cleanText(n.title),n.region),isEuTravel?1:3);
+  });
   // NOAA weather
   (D.noaa?.alerts||[]).forEach(a=>{addPt(a.lat,a.lon,4,'rgba(255,152,0,0.7)','rgba(255,152,0,0.3)',ev=>showPopup(ev,a.event,a.headline||'','NOAA/NWS'),2)});
   // EPA RadNet
@@ -1260,27 +1285,38 @@ function plotFlatMarkers(){
     g.append('circle').attr('class','conflict-ring marker-circle').attr('r',r).attr('data-base-r',r).attr('fill','none').attr('stroke','rgba(255,120,80,0.7)').attr('stroke-width',1.5);
     g.append('circle').attr('r',r*0.4).attr('fill','rgba(255,120,80,0.3)');
   });
-  // Flight corridors
+  // European travel hubs & live ADS-B tracks (replaces synthetic corridor arcs)
   if(flightsVisible){
-    const airCoordsFlight=[{lat:30,lon:44},{lat:24,lon:120},{lat:49,lon:32},{lat:57,lon:24},{lat:14,lon:114},{lat:37,lon:127},{lat:25,lon:-80},{lat:4,lon:2},{lat:-34,lon:18},{lat:10,lon:51}];
-    const hubs=[{lat:40.6,lon:-73.8},{lat:51.5,lon:-0.5},{lat:25.3,lon:55.4},{lat:1.4,lon:103.8},{lat:-33.9,lon:151.2},{lat:-23.4,lon:-46.5}];
-    const cG=flatG.append('g').attr('class','corridors-layer');
-    for(let i=0;i<D.air.length;i++){for(let j=i+1;j<D.air.length;j++){
-      const a=D.air[i],b=D.air[j],from=airCoordsFlight[i],to=airCoordsFlight[j];
-      if(!from||!to)continue;const traffic=a.total+b.total;if(traffic<30)continue;
-      const ncR=(a.noCallsign+b.noCallsign)/Math.max(traffic,1);
-      const clr=ncR>0.15?'rgba(255,95,99,0.4)':ncR>0.05?'rgba(255,184,76,0.35)':'rgba(100,240,200,0.25)';
-      const interp=d3.geoInterpolate([from.lon,from.lat],[to.lon,to.lat]);
-      const coords=[];for(let k=0;k<=40;k++)coords.push(interp(k/40));
-      const feat={type:'Feature',geometry:{type:'LineString',coordinates:coords}};
-      cG.append('path').datum(feat).attr('d',flatPath).attr('fill','none').attr('stroke',clr).attr('stroke-width',Math.max(0.8,Math.min(3,traffic/80)));
-    }}
-    D.air.forEach((a,i)=>{if(!airCoordsFlight[i]||a.total<25)return;hubs.forEach(hub=>{
-      if(Math.abs(airCoordsFlight[i].lat-hub.lat)+Math.abs(airCoordsFlight[i].lon-hub.lon)<20)return;
-      const interp=d3.geoInterpolate([airCoordsFlight[i].lon,airCoordsFlight[i].lat],[hub.lon,hub.lat]);
-      const coords=[];for(let k=0;k<=40;k++)coords.push(interp(k/40));
-      cG.append('path').datum({type:'Feature',geometry:{type:'LineString',coordinates:coords}}).attr('d',flatPath).attr('fill','none').attr('stroke','rgba(100,240,200,0.15)').attr('stroke-width',0.6);
-    })});
+    const euHubs = [
+      {code:'LHR',name:'London Heathrow',lat:51.47,lon:-0.45,match:/heathrow|london|uk |britain/i},
+      {code:'AMS',name:'Amsterdam Schiphol',lat:52.31,lon:4.76,match:/schiphol|amsterdam|netherlands|dutch/i},
+      {code:'FRA',name:'Frankfurt',lat:50.03,lon:8.57,match:/frankfurt|germany|lufthansa|german/i},
+      {code:'CDG',name:'Paris CDG',lat:49.01,lon:2.55,match:/paris|charles de gaulle|france|french/i},
+      {code:'ZRH',name:'Zurich',lat:47.46,lon:8.55,match:/zurich|switzerland|swiss/i},
+      {code:'MAD',name:'Madrid Barajas',lat:40.49,lon:-3.57,match:/madrid|spain|spanish/i},
+      {code:'FCO',name:'Rome Fiumicino',lat:41.80,lon:12.24,match:/rome|italy|italian/i},
+      {code:'MUC',name:'Munich',lat:48.35,lon:11.79,match:/munich|bavaria/i},
+      {code:'DUB',name:'Dublin',lat:53.42,lon:-6.27,match:/dublin|ireland|irish/i},
+      {code:'VIE',name:'Vienna',lat:48.11,lon:16.57,match:/vienna|austria/i}
+    ];
+    const euFeed = (D.newsFeed||[]).filter(n=>n.category==='europe-travel');
+    euHubs.forEach(h=>{
+      const [x,y]=proj([h.lon,h.lat]); if(!x||!y)return;
+      const hits = euFeed.filter(n=>h.match.test(n.headline||''));
+      const alerted = hits.length > 0;
+      const clr = alerted ? '#ffca28' : '#64f0c8';
+      const g = mg.append('g').attr('transform',`translate(${x},${y})`).style('cursor','pointer').attr('data-priority',1)
+        .on('click',ev=>{
+          ev.stopPropagation();
+          const body = alerted ? hits.slice(0,2).map(n=>'• '+cleanText(n.headline)).join('<br>') : 'Nominal — no active travel/strike alerts matched.';
+          showPopup(ev,`✈ ${h.code} — ${h.name}`,body,alerted?`${hits.length} Europe Travel alert${hits.length>1?'s':''}`:'EU Hub');
+        });
+      g.append('path').attr('class','marker-hub').attr('d','M0,-4.5 L4.5,0 L0,4.5 L-4.5,0 Z').attr('fill',clr).attr('fill-opacity',0.85).attr('stroke','#0b1116').attr('stroke-width',0.8);
+      g.append('text').attr('class','marker-label').attr('x',6).attr('y',3).attr('fill',clr).attr('font-size','9px').attr('font-family','var(--mono)').style('display','none').text(h.code);
+    });
+    (D.adsbAircraft||[]).forEach(ac=>{
+      addPt(ac.lat,ac.lon,3,'rgba(255,138,101,0.9)','rgba(255,138,101,0.35)',ev=>showPopup(ev,`ADS-B · ${ac.callsign}`,ac.alt?`Altitude: ${ac.alt} ft`:'Live ADS-B track',ac.type||'Military/Gov'),2);
+    });
   }
 }
 
@@ -1405,33 +1441,45 @@ function renderLower(){
 
   const srcHtml=D.health.map(s=>`<div class="src-item"><div class="sd ${s.err?'err':'ok'}"></div><span>${s.n}</span></div>`).join('');
 
-  // NEWS TICKER — merges RSS + GDELT + Telegram into flowing cards (moved from right rail)
-  const feed = (D.newsFeed || []).slice(0, 20);
-  const srcClass = s => {
-    if (!s) return 'other';
-    const sl = s.toLowerCase();
-    // Africa-focused sources first (before generic DW/NYT)
-    if (sl.includes('dw africa') || sl.includes('africa news') || sl.includes('nyt africa') || sl.includes('rfi')) return 'af';
-    if (sl.includes('mercopress')) return 'sa';
-    if (sl.includes('indian express') || sl.includes('the hindu')) return 'ind';
-    if (sl.includes('sbs')) return 'anz';
-    if (sl.includes('bbc')) return 'bbc';
-    if (sl.includes('jazeera') || sl.includes('alj')) return 'alj';
-    if (sl.includes('gdelt')) return 'gdelt';
-    if (sl.includes('telegram')) return 'tg';
-    if (sl.includes('npr')) return 'us';
-    if (sl.includes('dw') || sl.includes('deutsche')) return 'dw';
-    if (sl.includes('france') || sl.includes('euronews')) return 'eu';
-    if (sl.includes('nyt') || sl.includes('times')) return 'nyt';
-    return 'other';
+  // NEWS TICKER — categorized personal intelligence stream with filter tabs
+  const allFeed = D.newsFeed || [];
+  const activeTickerCat = window.__activeTickerCat || 'all';
+  const TICKER_CATS = [
+    { id: 'all', label: 'All' },
+    { id: 'europe-travel', label: 'Europe Travel' },
+    { id: 'conflict', label: 'Conflict/OSINT' },
+    { id: 'cyber', label: 'Cyber' },
+    { id: 'homelab-ai', label: 'Homelab/AI' },
+    { id: 'soccer', label: 'Soccer' },
+    { id: 'home', label: 'Home' },
+  ];
+  const renderTickerCards = (cat) => {
+    const filtered = cat === 'all' ? allFeed.slice(0, 35) : allFeed.filter(n => (n.category || 'conflict') === cat);
+    if (!filtered.length) {
+      return { count: 0, html: `<div style="padding:18px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:10px">No recent items in this category.</div>` };
+    }
+    const html = filtered.map(n => {
+      const catCls = 'cat-' + (n.category || 'conflict');
+      const age = n.timestamp ? getAge(n.timestamp) : '';
+      const urlAttr = n.url ? ` data-url="${String(n.url).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"` : '';
+      return `<div class="tk-card ${n.urgent?'urgent':''} ${n.url?'clickable':''}"${urlAttr}><span class="tk-src ${catCls}">${(n.source||'NEWS').substring(0,18)}</span><span class="tk-time">${age}</span><div class="tk-head">${cleanText(n.headline||'')}</div>${n.url?'<span class="tk-link">&#8599;</span>':''}</div>`;
+    }).join('');
+    return { count: filtered.length, html };
   };
-  const tickerCards = feed.map(n => {
-    const sc = srcClass(n.source);
-    const age = n.timestamp ? getAge(n.timestamp) : '';
-    const urlAttr = n.url ? ` data-url="${String(n.url).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"` : '';
-    return `<div class="tk-card ${n.urgent?'urgent':''} ${n.url?'clickable':''}"${urlAttr}><span class="tk-src ${sc}">${(n.source||'NEWS').substring(0,12)}</span><span class="tk-time">${age}</span><div class="tk-head">${cleanText(n.headline||'')}</div>${n.url?'<span class="tk-link">&#8599;</span>':''}</div>`;
+  const initialTicker = renderTickerCards(activeTickerCat);
+  const tickerTabsHtml = TICKER_CATS.map(c => {
+    const cnt = c.id === 'all' ? allFeed.length : allFeed.filter(n => (n.category || 'conflict') === c.id).length;
+    return `<button type="button" class="tk-tab ${activeTickerCat===c.id?'active':''}" data-cat="${c.id}">${c.label}${cnt?` (${cnt})`:''}</button>`;
   }).join('');
-  const tickerDuration = Math.max(20, feed.length * 2.5);
+  window.__setTickerCat = (cat) => {
+    window.__activeTickerCat = cat;
+    const res = renderTickerCards(cat);
+    const track = document.getElementById('tickerTrack');
+    const badge = document.getElementById('tickerCountBadge');
+    if (track) track.innerHTML = res.html;
+    if (badge) badge.textContent = `${res.count} ${t('badges.items','ITEMS')}`;
+    document.querySelectorAll('.tk-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.cat === cat));
+  };
 
   // Leverageable Ideas (LLM-only feature)
   const hasIdeas = D.ideas && D.ideas.length > 0;
@@ -1452,9 +1500,10 @@ function renderLower(){
 
 
   const tickerPanel = `<div class="g-panel lp-ticker" style="display:flex;flex-direction:column">
-      <div class="sec-head"><h3>${t('panels.newsTicker','Live News Ticker')}</h3><span class="badge">${feed.length} ${t('badges.items','ITEMS')}</span></div>
-      <div class="ticker-wrap" style="--ticker-duration:${tickerDuration}s">
-        <div class="ticker-track">${tickerCards}${lowPerfMode ? '' : tickerCards}</div>
+      <div class="sec-head"><h3>${t('panels.newsTicker','Live News Stream')}</h3><span class="badge" id="tickerCountBadge">${initialTicker.count} ${t('badges.items','ITEMS')}</span></div>
+      <div class="tk-tabs" onclick="if(event.target.dataset&&event.target.dataset.cat)window.__setTickerCat(event.target.dataset.cat)">${tickerTabsHtml}</div>
+      <div class="ticker-wrap static-scroll">
+        <div class="ticker-track" id="tickerTrack">${initialTicker.html}</div>
       </div>
     </div>`;
   const osintPanel = mobile ? buildOsintPanel('lp-osint', 240) : '';
@@ -1763,7 +1812,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const hasInlineData = !!(D && D.meta);
   const canProbeApi = location.protocol !== 'file:';
 
-  if (canProbeApi && !hasInlineData) {
+  if (canProbeApi) {
     // Server mode: always fetch live data from API (ignore any stale inline D)
     fetch('/api/data')
       .then(r => r.json())

@@ -42,16 +42,16 @@ function categorize(posts, keywords) {
 // Briefing — search key geopolitical/market terms and categorize
 export async function briefing() {
   const searchQueries = [
-    { label: 'conflict', q: 'Iran war OR missile strike OR sanctions' },
-    { label: 'markets', q: 'market crash OR oil prices OR gold OR recession' },
-    { label: 'health', q: 'pandemic OR outbreak OR epidemic' },
+    { label: 'conflict', q: 'geopolitics OR missile strike OR ceasefire OR NATO OR sanctions' },
+    { label: 'europeTravel', q: 'Europe "rail strike" OR "airport strike" OR Eurocontrol OR "travel advisory" OR airspace' },
+    { label: 'cyber', q: 'CVE OR ransomware OR zero-day OR CISA OR OWASP' },
   ];
 
   const allPosts = [];
   const topicResults = {};
 
   for (const { label, q } of searchQueries) {
-    const result = await searchPosts(q, { limit: 25 });
+    const result = await searchPosts(q, { limit: 20 });
     const posts = (result?.posts || []).map(compactPost);
     topicResults[label] = posts;
     allPosts.push(...posts);
@@ -64,8 +64,8 @@ export async function briefing() {
     timestamp: new Date().toISOString(),
     topics: {
       conflict: topicResults.conflict || [],
-      markets: topicResults.markets || [],
-      health: topicResults.health || [],
+      europeTravel: topicResults.europeTravel || [],
+      cyber: topicResults.cyber || [],
     },
   };
 }

@@ -93,7 +93,7 @@ function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
 export async function briefing() {
   // Single broad query to stay within rate limits
   const all = await searchEvents(
-    'conflict OR military OR economy OR crisis OR war OR sanctions OR tariff OR strike OR outbreak',
+    '(conflict OR military OR sanctions OR ceasefire OR cyberattack OR CVE OR ransomware OR "travel advisory" OR "airport strike" OR "rail strike" OR "airspace closure")',
     { maxRecords: 50, timespan: '24h' }
   );
 
@@ -108,7 +108,7 @@ export async function briefing() {
   await delay(5500);
   let geoPoints = [];
   try {
-    const geo = await geoEvents('conflict OR military OR protest OR crisis', { maxPoints: 30, timespan: '24h' });
+    const geo = await geoEvents('(conflict OR military OR protest OR "rail strike" OR "airport disruption" OR "airspace" OR "severe weather" OR crisis)', { maxPoints: 30, timespan: '24h' });
     geoPoints = (geo?.features || []).filter(f => f.geometry?.coordinates).map(f => ({
       lat: f.geometry.coordinates[1],
       lon: f.geometry.coordinates[0],

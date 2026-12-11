@@ -34,8 +34,20 @@ const geoKeywords = {
   'Canada':[56,-96],'Mexico':[23,-102],'Brazil':[-14,-51],'Argentina':[-38,-63],
   'Colombia':[4,-74],'Venezuela':[7,-66],'Cuba':[22,-80],'Chile':[-35,-71],
   'Germany':[51,10],'France':[46,2],'UK':[54,-2],'Britain':[54,-2],'London':[51.5,-0.1],
-  'Spain':[40,-4],'Italy':[42,12],'Poland':[52,20],'NATO':[50,4],'EU':[50,4],
+  'Spain':[40,-4],'Italy':[42,12],'Poland':[52,20],'NATO':[50,4],'EU':[50,4],'Europe':[50,10],
   'Turkey':[39,35],'Greece':[39,22],'Romania':[46,25],'Finland':[64,26],'Sweden':[62,15],
+  'Austria':[47.5,14.5],'Vienna':[48.2,16.4],'Belgium':[50.5,4.5],'Brussels':[50.85,4.35],
+  'Czech':[49.8,15.5],'Prague':[50.1,14.4],'Denmark':[56.2,9.5],'Copenhagen':[55.7,12.6],
+  'Hungary':[47.2,19.5],'Budapest':[47.5,19.0],'Ireland':[53.4,-8.2],'Dublin':[53.3,-6.3],
+  'Norway':[60.5,8.5],'Oslo':[59.9,10.7],'Portugal':[39.4,-8.2],'Lisbon':[38.7,-9.1],
+  'Switzerland':[46.8,8.2],'Zurich':[47.4,8.5],'Geneva':[46.2,6.1],'Croatia':[45.1,15.2],
+  'Iceland':[64.9,-19.0],'Scotland':[56.5,-4.2],'Edinburgh':[55.9,-3.2],'Paris':[48.9,2.35],
+  'Berlin':[52.5,13.4],'Munich':[48.1,11.6],'Frankfurt':[50.1,8.7],'Amsterdam':[52.4,4.9],
+  'Schiphol':[52.3,4.76],'Heathrow':[51.47,-0.45],'Rome':[41.9,12.5],'Milan':[45.5,9.2],
+  'Madrid':[40.4,-3.7],'Barcelona':[41.4,2.2],'Athens':[38.0,23.7],'Warsaw':[52.2,21.0],
+  'Stockholm':[59.3,18.1],'Helsinki':[60.2,24.9],'Eurocontrol':[50.88,4.42],'Schengen':[49.5,6.1],
+  'Colorado':[39.74,-104.99],'Denver':[39.74,-104.99],'Boulder':[40.01,-105.27],'Louisville':[39.98,-105.13],
+  'Front Range':[39.95,-105.15],
   'Africa':[0,20],'Nigeria':[10,8],'South Africa':[-30,25],'Kenya':[-1,38],
   'Egypt':[27,30],'Libya':[27,17],'Sudan':[13,30],'Ethiopia':[9,38],
   'Somalia':[5,46],'Congo':[-4,22],'Uganda':[1,32],'Morocco':[32,-6],
@@ -145,20 +157,60 @@ function loadOpenSkyFallback(currentTimestamp) {
   return null;
 }
 
-// === RSS Fetching ===
-async function fetchRSS(url, source) {
+// === RSS / Atom / NWS Fetching ===
+function decodeXmlEntities(str) {
+  return (str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;|&#8217;/g, "'")
+    .replace(/&#8216;/g, "'")
+    .replace(/&#8220;|&#8221;/g, '"')
+    .replace(/&#8211;/g, '–')
+    .replace(/&#8212;/g, '—')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+async function fetchRSS(url, source, category, opts = {}) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(8000),
+      headers: { 'User-Agent': 'Crucix-Intel/2.0 (cooktech.pro)' }
+    });
+    if (!res.ok) return [];
     const xml = await res.text();
     const items = [];
-    const itemRegex = /<item>([\s\S]*?)<\/item>/g;
+    // Support RSS 2.0 (<item>), RSS 1.0/RDF (<item rdf:about=...>), and Atom (<entry>)
+    const blockRegex = /<(?:item|entry)\b[^>]*>([\s\S]*?)<\/(?:item|entry)>/g;
     let match;
-    while ((match = itemRegex.exec(xml)) !== null) {
+    while ((match = blockRegex.exec(xml)) !== null) {
       const block = match[1];
-      const title = (block.match(/<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/title>/)?.[1] || '').trim();
-      const link = sanitizeExternalUrl((block.match(/<link>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/link>/)?.[1] || '').trim());
-      const pubDate = block.match(/<pubDate>(.*?)<\/pubDate>/)?.[1] || '';
-      if (title && title !== source) items.push({ title, date: pubDate, source, url: link || undefined });
+      const rawTitle = block.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] || '';
+      const title = decodeXmlEntities(rawTitle);
+      const rawLink =
+        block.match(/<link[^>]*href=["']([^"']+)["'][^>]*\/?>/)?.[1] ||
+        block.match(/<link[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/)?.[1] ||
+        '';
+      const link = sanitizeExternalUrl(rawLink.trim());
+      const pubDate =
+        block.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/)?.[1] ||
+        block.match(/<updated[^>]*>([\s\S]*?)<\/updated>/)?.[1] ||
+        block.match(/<published[^>]*>([\s\S]*?)<\/published>/)?.[1] ||
+        block.match(/<dc:date[^>]*>([\s\S]*?)<\/dc:date>/)?.[1] ||
+        '';
+      if (title && title !== source) {
+        items.push({
+          title,
+          date: pubDate.trim(),
+          source,
+          category,
+          url: link || undefined,
+          urgent: Boolean(opts.urgent),
+        });
+      }
+      if (items.length >= (opts.maxItems || 15)) break;
     }
     return items;
   } catch (e) {
@@ -167,93 +219,179 @@ async function fetchRSS(url, source) {
   }
 }
 
+async function fetchNWSColoradoAlerts() {
+  try {
+    const res = await fetch('https://api.weather.gov/alerts/active?zone=COZ039,COZ040', {
+      signal: AbortSignal.timeout(8000),
+      headers: { 'User-Agent': 'Crucix-Intel/2.0 (cooktech.pro)' }
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return (json.features || []).slice(0, 6).map(f => {
+      const p = f.properties || {};
+      const headline = p.headline || p.event || 'NWS Front Range Alert';
+      return {
+        title: `[NWS] ${headline}`,
+        date: p.sent || p.effective || new Date().toISOString(),
+        source: 'NWS Boulder/Denver',
+        category: 'home',
+        url: sanitizeExternalUrl(p['@id']) || 'https://forecast.weather.gov/MapClick.php?lat=39.9778&lon=-105.1319',
+        urgent: true,
+        lat: 39.98,
+        lon: -105.13,
+        region: 'Colorado Front Range',
+      };
+    });
+  } catch (e) {
+    console.log('NWS Colorado fetch failed:', e.message);
+    return [];
+  }
+}
+
+const EUROPE_COUNTRY_RE = /\b(europe|european|eu|schengen|eurocontrol|uk|united kingdom|britain|england|scotland|wales|london|edinburgh|ireland|dublin|france|paris|germany|berlin|munich|frankfurt|italy|rome|milan|spain|madrid|barcelona|portugal|lisbon|netherlands|amsterdam|schiphol|belgium|brussels|switzerland|zurich|geneva|austria|vienna|poland|warsaw|czech|prague|sweden|stockholm|norway|oslo|denmark|copenhagen|finland|helsinki|greece|athens|hungary|budapest|romania|bucharest|bulgaria|croatia|slovenia|slovakia|iceland|estonia|latvia|lithuania|ukraine|kyiv|serbia|albania|montenegro|bosnia|cyprus|malta|luxembourg|heathrow)\b/i;
+const EUROPE_TRAVEL_SIGNAL_RE = /\b(travel|advisory|strike|airport|flight|flights|airspace|eurocontrol|rail|train|transit|metro|protest|demonstration|riot|terror|attack|evacuat|storm|flood|heatwave|wildfire|weather|warning|alert|border|schengen|security|delay|cancel|disruption|earthquake|volcano)\b/i;
+
 const RSS_SOURCE_FALLBACKS = {
-  'SBS Australia': { lat: -35.2809, lon: 149.13, region: 'Australia' },
-  'Indian Express': { lat: 28.6139, lon: 77.209, region: 'India' },
-  'The Hindu': { lat: 13.0827, lon: 80.2707, region: 'India' },
-  'MercoPress': { lat: -34.9011, lon: -56.1645, region: 'South America' }
+  'Meteoalarm EU': { lat: 48.8, lon: 11.4, region: 'Europe' },
+  'CPR News': { lat: 39.74, lon: -104.99, region: 'Colorado' },
+  'Denverite': { lat: 39.74, lon: -104.99, region: 'Denver' },
+  'Boulder Reporting Lab': { lat: 40.01, lon: -105.27, region: 'Boulder' },
+  'NWS Boulder/Denver': { lat: 39.98, lon: -105.13, region: 'Colorado Front Range' },
 };
-const REGIONAL_NEWS_SOURCES = ['MercoPress', 'Indian Express', 'The Hindu', 'SBS Australia'];
 
 export async function fetchAllNews() {
   const feeds = [
-    // Global
-    ['http://feeds.bbci.co.uk/news/world/rss.xml', 'BBC'],
-    ['https://rss.nytimes.com/services/xml/rss/nyt/World.xml', 'NYT'],
-    ['https://www.aljazeera.com/xml/rss/all.xml', 'Al Jazeera'],
-    // USA
-    ['https://feeds.npr.org/1001/rss.xml', 'NPR'],
-    ['https://feeds.bbci.co.uk/news/technology/rss.xml', 'BBC Tech'],
-    ['http://feeds.bbci.co.uk/news/science_and_environment/rss.xml', 'BBC Science'],
-    ['https://rss.nytimes.com/services/xml/rss/nyt/Americas.xml', 'NYT Americas'],
-    // Europe
-    ['https://rss.dw.com/rdf/rss-en-all', 'DW'],
-    ['https://www.france24.com/en/rss', 'France 24'],
-    ['https://www.euronews.com/rss?format=mrss', 'Euronews'],
-    // Africa & Cameroon region
-    ['https://rss.dw.com/rdf/rss-en-africa', 'DW Africa'],
-    ['https://www.rfi.fr/en/rss', 'RFI'],
-    ['https://www.africanews.com/feed/rss', 'Africa News'],
-    ['https://rss.nytimes.com/services/xml/rss/nyt/Africa.xml', 'NYT Africa'],
-    // Asia-Pacific
-    ['https://rss.nytimes.com/services/xml/rss/nyt/AsiaPacific.xml', 'NYT Asia'],
-    ['https://www.sbs.com.au/news/topic/australia/feed', 'SBS Australia'],
-    // India
-    ['https://indianexpress.com/section/india/feed/', 'Indian Express'],
-    ['https://www.thehindu.com/news/national/feeder/default.rss', 'The Hindu'],
-    // South America
-    ['https://en.mercopress.com/rss/latin-america', 'MercoPress'],
+    // Europe Travel Safety
+    ['https://travel.state.gov/_res/rss/TAsTWs.xml', 'US State Dept', 'europe-travel', { maxItems: 150 }],
+    ['https://www.gov.uk/foreign-travel-advice.atom', 'UK FCDO', 'europe-travel', { maxItems: 150 }],
+    ['https://www.gdacs.org/xml/rss.xml', 'GDACS', 'europe-travel', { maxItems: 30 }],
+    ['https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-rss-europe', 'Meteoalarm EU', 'europe-travel', { maxItems: 20 }],
+    ['https://news.google.com/rss/search?q=(Europe+OR+Eurocontrol+OR+Heathrow+OR+Schiphol)+(strike+OR+%22travel+advisory%22+OR+%22airspace%22+OR+%22rail+strike%22+OR+%22airport+disruption%22)&hl=en-US&gl=US&ceid=US:en', 'EU Transit & Air', 'europe-travel', { maxItems: 15 }],
+    ['https://www.euronews.com/rss?format=mrss', 'Euronews', 'europe-mixed', { maxItems: 15 }],
+    ['https://rss.dw.com/xml/rss-en-eu', 'DW Europe', 'europe-mixed', { maxItems: 15 }],
+    // Conflict / Geopolitics (Verified Wire Services)
+    ['https://feeds.bbci.co.uk/news/world/rss.xml', 'BBC World', 'conflict', { maxItems: 15 }],
+    ['https://rss.dw.com/rdf/rss-en-all', 'DW World', 'conflict', { maxItems: 12 }],
+    ['https://www.france24.com/en/rss', 'France 24', 'conflict', { maxItems: 12 }],
+    ['https://feeds.npr.org/1004/rss.xml', 'NPR World', 'conflict', { maxItems: 12 }],
+    // Cybersecurity & AppSec
+    ['https://www.cisa.gov/cybersecurity-advisories/all.xml', 'CISA Advisory', 'cyber', { maxItems: 10, urgent: true }],
+    ['https://www.bleepingcomputer.com/feed/', 'BleepingComputer', 'cyber', { maxItems: 10 }],
+    ['https://krebsonsecurity.com/feed/', 'Krebs on Security', 'cyber', { maxItems: 8 }],
+    ['https://feeds.feedburner.com/TheHackersNews', 'The Hacker News', 'cyber', { maxItems: 10 }],
+    ['https://www.darkreading.com/rss.xml', 'Dark Reading', 'cyber', { maxItems: 8 }],
+    // Self-Hosting, Homelab & AI
+    ['https://hnrss.org/frontpage', 'Hacker News', 'homelab-ai', { maxItems: 12 }],
+    ['https://feeds.arstechnica.com/arstechnica/index', 'Ars Technica', 'homelab-ai', { maxItems: 10 }],
+    ['https://selfh.st/rss/', 'Selfh.st', 'homelab-ai', { maxItems: 8 }],
+    ['https://www.docker.com/blog/feed/', 'Docker Blog', 'homelab-ai', { maxItems: 6 }],
+    ['https://lwn.net/headlines/rss', 'LWN', 'homelab-ai', { maxItems: 8 }],
+    ['https://ubuntu.com/security/notices/rss.xml', 'Ubuntu Security', 'homelab-ai', { maxItems: 8 }],
+    // Soccer (PL, UCL, MLS / Rapids, USMNT)
+    ['https://feeds.bbci.co.uk/sport/football/rss.xml', 'BBC Football', 'soccer', { maxItems: 12 }],
+    ['https://www.espn.com/espn/rss/soccer/news', 'ESPN FC', 'soccer', { maxItems: 12 }],
+    ['https://news.google.com/rss/search?q=%22Colorado+Rapids%22+OR+USMNT&hl=en-US&gl=US&ceid=US:en', 'Rapids / USMNT', 'soccer', { maxItems: 10 }],
+    // Home Base: Colorado Front Range
+    ['https://www.cpr.org/feed/', 'CPR News', 'home', { maxItems: 10 }],
+    ['https://denverite.com/feed/', 'Denverite', 'home', { maxItems: 10 }],
+    ['https://boulderreportinglab.org/feed/', 'Boulder Reporting Lab', 'home', { maxItems: 10 }],
   ];
 
-  const results = await Promise.allSettled(
-    feeds.map(([url, source]) => fetchRSS(url, source))
-  );
+  const [rssResults, nwsAlerts] = await Promise.all([
+    Promise.allSettled(feeds.map(([url, source, category, opts]) => fetchRSS(url, source, category, opts))),
+    fetchNWSColoradoAlerts(),
+  ]);
 
-  const allNews = results
-    .filter(r => r.status === 'fulfilled')
-    .flatMap(r => r.value);
+  const rawItems = [
+    ...nwsAlerts,
+    ...rssResults.filter(r => r.status === 'fulfilled').flatMap(r => r.value),
+  ];
 
-  // De-duplicate and geo-tag
+  // Classify, filter Europe Travel feeds to Europe, de-duplicate, and geo-tag
   const seen = new Set();
   const geoNews = [];
-  for (const item of allNews) {
-    const key = item.title.substring(0, 40).toLowerCase();
+  const allFeedItems = [];
+
+  for (const item of rawItems) {
+    const key = item.title.substring(0, 48).toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    const geo = geoTagText(item.title) || RSS_SOURCE_FALLBACKS[item.source];
-    if (geo) {
+
+    let category = item.category;
+    let urgent = Boolean(item.urgent);
+
+    // Filter global travel/disaster feeds so Europe Travel stays focused on Europe
+    if (item.source === 'US State Dept' || item.source === 'UK FCDO') {
+      if (!EUROPE_COUNTRY_RE.test(item.title)) continue;
+      if (/level 3|level 4|do not travel|reconsider|advise against/i.test(item.title)) urgent = true;
+    } else if (item.source === 'GDACS') {
+      if (EUROPE_COUNTRY_RE.test(item.title)) {
+        category = 'europe-travel';
+        if (/red|orange/i.test(item.title)) urgent = true;
+      } else if (/red/i.test(item.title)) {
+        category = 'conflict';
+        urgent = true;
+      } else {
+        continue;
+      }
+    } else if (item.source === 'Meteoalarm EU') {
+      category = 'europe-travel';
+      if (/red|orange|severe|extreme/i.test(item.title)) urgent = true;
+    } else if (category === 'europe-mixed') {
+      if (EUROPE_TRAVEL_SIGNAL_RE.test(item.title)) {
+        category = 'europe-travel';
+        if (/strike|airspace|evacuat|terror|attack|warning|red alert/i.test(item.title)) urgent = true;
+      } else {
+        category = 'conflict';
+      }
+    }
+
+    const geo = (item.lat != null && item.lon != null)
+      ? { lat: item.lat, lon: item.lon, region: item.region || 'Global' }
+      : (geoTagText(item.title) || RSS_SOURCE_FALLBACKS[item.source]);
+
+    const feedItem = {
+      title: item.title.substring(0, 120),
+      source: item.source,
+      category,
+      date: item.date,
+      url: item.url,
+      urgent,
+      region: geo?.region || (category === 'cyber' ? 'Cyber' : category === 'homelab-ai' ? 'Tech/AI' : category === 'soccer' ? 'Soccer' : 'Global'),
+    };
+    allFeedItems.push(feedItem);
+
+    // Plot Europe Travel, Conflict/OSINT, and Colorado Home alerts on the map
+    if (geo && (category === 'europe-travel' || category === 'conflict' || category === 'home')) {
       geoNews.push({
-        title: item.title.substring(0, 100),
-        source: item.source,
-        date: item.date,
-        url: item.url,
-        lat: geo.lat + (Math.random() - 0.5) * 2,
-        lon: geo.lon + (Math.random() - 0.5) * 2,
-        region: geo.region
+        ...feedItem,
+        lat: geo.lat + (Math.random() - 0.5) * 1.2,
+        lon: geo.lon + (Math.random() - 0.5) * 1.2,
       });
     }
   }
 
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const filtered = geoNews.filter(n => !n.date || new Date(n.date) >= cutoff);
-  filtered.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const filteredGeo = geoNews
+    .filter(n => !n.date || new Date(n.date) >= cutoff)
+    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
-  const selected = [];
-  const selectedKeys = new Set();
-  const keyFor = item => `${item.source}|${item.title}|${item.date}`;
-  const pushUnique = item => {
-    const key = keyFor(item);
-    if (selectedKeys.has(key)) return;
-    selected.push(item);
-    selectedKeys.add(key);
+  // Prioritize Europe Travel & Home markers so they're always visible on the map
+  const mapSelected = [];
+  const mapSeen = new Set();
+  const pushMap = (n) => {
+    const k = `${n.source}|${n.title}`;
+    if (mapSeen.has(k)) return;
+    mapSeen.add(k);
+    mapSelected.push(n);
   };
+  filteredGeo.filter(n => n.category === 'europe-travel').slice(0, 18).forEach(pushMap);
+  filteredGeo.filter(n => n.category === 'home').slice(0, 6).forEach(pushMap);
+  filteredGeo.forEach(pushMap);
 
-  // Reserve a little space so newly-added regional feeds are not crowded out by larger globals.
-  for (const source of REGIONAL_NEWS_SOURCES) {
-    filtered.filter(item => item.source === source).slice(0, 2).forEach(pushUnique);
-  }
-  filtered.forEach(pushUnique);
-  return selected.slice(0, 50);
+  const result = mapSelected.slice(0, 50);
+  result.feedItems = allFeedItems.filter(n => !n.date || new Date(n.date) >= cutoff);
+  return result;
 }
 
 // === Leverageable Ideas from Signals ===
@@ -609,64 +747,105 @@ export async function synthesize(data) {
     sdr: { total: sdrNet.totalReceivers || 0, online: sdrNet.online || 0, zones: sdrZones },
     tg: { posts: tgData.totalPosts || 0, urgent: tgUrgent, topPosts: tgTop },
     who, fred, energy, metals, bls, treasury, gscpi, defense, noaa, epa, acled, gdelt, space, health, news,
+    adsbAircraft: (data.sources?.['ADS-B']?.militaryAircraft || [])
+      .filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lon))
+      .slice(0, 40)
+      .map(a => ({ callsign: a.callsign || a.flight || 'MIL', type: a.type || a.aircraftType || '', lat: a.lat, lon: a.lon, alt: a.alt || a.altitude || null })),
     markets, // Live Yahoo Finance market data
     ideas: [], ideasSource: 'disabled',
-    // newsFeed for ticker (merged RSS + GDELT + Telegram)
-    newsFeed: buildNewsFeed(news, gdeltData, tgUrgent, tgTop),
+    // newsFeed for ticker (merged categorized RSS + CISA KEV + GDELT + filtered Telegram)
+    newsFeed: buildNewsFeed(news.feedItems || news, gdeltData, tgUrgent, tgTop, data.sources?.['CISA-KEV'] || {}),
   };
 
   return V2;
 }
 
-// === Unified News Feed for Ticker ===
-function buildNewsFeed(rssNews, gdeltData, tgUrgent, tgTop) {
+// === Unified News Feed for Ticker (Categorized & Balanced) ===
+function buildNewsFeed(rssItems, gdeltData, tgUrgent, tgTop, cisaKevData = {}) {
   const feed = [];
 
-  // RSS news
-  for (const n of rssNews) {
+  // Categorized RSS / Atom / NWS items
+  for (const n of rssItems) {
     feed.push({
-      headline: n.title, source: n.source, type: 'rss',
-      timestamp: n.date, region: n.region, urgent: false, url: n.url
+      headline: n.title,
+      source: n.source,
+      type: n.source === 'NWS Boulder/Denver' ? 'alert' : 'rss',
+      category: n.category || 'conflict',
+      timestamp: n.date,
+      region: n.region || 'Global',
+      urgent: Boolean(n.urgent),
+      url: n.url,
     });
   }
 
-  // GDELT top articles
-  for (const a of (gdeltData.allArticles || []).slice(0, 10)) {
-    if (a.title) {
-      const geo = geoTagText(a.title);
+  // CISA KEV recent actively exploited CVEs -> Cyber category
+  const kevs = cisaKevData.recentVulnerabilities || cisaKevData.vulnerabilities || [];
+  for (const v of kevs.slice(0, 6)) {
+    const cve = v.cveID || v.cve || '';
+    const name = v.vulnerabilityName || v.product || v.shortDescription || '';
+    if (cve || name) {
       feed.push({
-        headline: a.title.substring(0, 100), source: 'GDELT', type: 'gdelt',
-        timestamp: new Date().toISOString(), region: geo?.region || 'Global', urgent: false, url: sanitizeExternalUrl(a.url)
+        headline: `${cve}${cve && name ? ': ' : ''}${name}`.substring(0, 120),
+        source: 'CISA KEV',
+        type: 'cyber',
+        category: 'cyber',
+        timestamp: v.dateAdded || new Date().toISOString(),
+        region: 'Cyber',
+        urgent: true,
+        url: cve ? `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve)}` : 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
       });
     }
   }
 
-  // Telegram urgent
-  for (const p of tgUrgent.slice(0, 10)) {
+  // GDELT top articles (classified into europe-travel, cyber, or conflict)
+  for (const a of (gdeltData.allArticles || []).slice(0, 12)) {
+    if (a.title) {
+      const geo = geoTagText(a.title);
+      let category = 'conflict';
+      if (EUROPE_COUNTRY_RE.test(a.title) && EUROPE_TRAVEL_SIGNAL_RE.test(a.title)) {
+        category = 'europe-travel';
+      } else if (/\b(cve|ransomware|cyberattack|zero-day|breach|malware|vulnerability)\b/i.test(a.title)) {
+        category = 'cyber';
+      }
+      feed.push({
+        headline: a.title.substring(0, 120),
+        source: 'GDELT',
+        type: 'gdelt',
+        category,
+        timestamp: new Date().toISOString(),
+        region: geo?.region || 'Global',
+        urgent: false,
+        url: sanitizeExternalUrl(a.url),
+      });
+    }
+  }
+
+  // Telegram urgent only (high-signal, capped at 6 to avoid recycled social noise)
+  for (const p of tgUrgent.slice(0, 6)) {
     const text = (p.text || '').replace(/[\u{1F1E0}-\u{1F1FF}]/gu, '').trim();
+    if (!text) continue;
     feed.push({
-      headline: text.substring(0, 100), source: p.channel?.toUpperCase() || 'TELEGRAM',
-      type: 'telegram', timestamp: p.date, region: 'OSINT', urgent: true
+      headline: text.substring(0, 110),
+      source: p.channel?.toUpperCase() || 'TELEGRAM',
+      type: 'telegram',
+      category: 'conflict',
+      timestamp: p.date,
+      region: 'OSINT',
+      urgent: true,
     });
   }
 
-  // Telegram top (non-urgent)
-  for (const p of tgTop.slice(0, 5)) {
-    const text = (p.text || '').replace(/[\u{1F1E0}-\u{1F1FF}]/gu, '').trim();
-    feed.push({
-      headline: text.substring(0, 100), source: p.channel?.toUpperCase() || 'TELEGRAM',
-      type: 'telegram', timestamp: p.date, region: 'OSINT', urgent: false
-    });
-  }
-
-  // Filter to last 30 days, sort by timestamp descending, limit to 50
+  // Filter to last 30 days, sort by timestamp descending, and keep balanced per category
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const recent = feed.filter(item => !item.timestamp || new Date(item.timestamp) >= cutoff);
-  recent.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+  recent.sort((a, b) => {
+    if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
+    return new Date(b.timestamp || 0) - new Date(a.timestamp || 0);
+  });
 
   const selected = [];
   const selectedKeys = new Set();
-  const keyFor = item => `${item.type}|${item.source}|${item.headline}|${item.timestamp}`;
+  const keyFor = item => `${item.category}|${item.headline.substring(0, 48).toLowerCase()}`;
   const pushUnique = item => {
     const key = keyFor(item);
     if (selectedKeys.has(key)) return;
@@ -674,11 +853,19 @@ function buildNewsFeed(rssNews, gdeltData, tgUrgent, tgTop) {
     selectedKeys.add(key);
   };
 
-  for (const source of REGIONAL_NEWS_SOURCES) {
-    recent.filter(item => item.source === source).slice(0, 2).forEach(pushUnique);
+  // Guarantee balanced representation across all 6 categories while keeping payload compact
+  const quotas = [
+    ['europe-travel', 18],
+    ['conflict', 18],
+    ['cyber', 16],
+    ['homelab-ai', 16],
+    ['soccer', 14],
+    ['home', 14],
+  ];
+  for (const [cat, limit] of quotas) {
+    recent.filter(item => item.category === cat).slice(0, limit).forEach(pushUnique);
   }
-  recent.forEach(pushUnique);
-  return selected.slice(0, 50);
+  return selected.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
 }
 
 // === CLI Mode: inject into HTML file ===

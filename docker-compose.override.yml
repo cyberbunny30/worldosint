@@ -1,0 +1,12 @@
+services:
+  crucix:
+    container_name: crucix
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - caddy
+
+networks:
+  caddy:
+    external: true
